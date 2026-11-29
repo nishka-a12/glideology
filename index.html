@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1E2D4A">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Glideology">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Glideology — Learn the Art of Figure Skating</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Caveat:wght@400;500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
 <script>
@@ -3276,5 +3284,13 @@ function confirmBooking() {
   #combo-wrap { box-sizing: border-box; max-width: 100%; }
 }
 </style>
+<script>
+  // lets people install Glideology like an app
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+</script>
 </body>
 </html>

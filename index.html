@@ -1499,6 +1499,15 @@ footer{background:var(--navy);padding:3rem 3.5rem;display:flex;justify-content:s
      <div style="font-size:0.75rem;color:#7A8FA8;line-height:1.6;margin:1rem 0 0.2rem;padding:0.8rem 1rem;background:#F9EEF0;border-radius:14px">
         🔒 Your video is stored securely to give you feedback and track your progress, and is only used for that. Please only upload videos you have permission (if you're under 18, ask a parent or guardian first) ♡
       </div>
+     <details style="margin:1rem 0;background:white;border:1.5px solid #F2D8DE;border-radius:18px;padding:0.9rem 1.2rem">
+        <summary style="cursor:pointer;font-family:'DM Serif Display',serif;font-size:1rem;color:#1E2D4A">🎥 How to film for the best feedback ✦</summary>
+        <div style="font-size:0.82rem;color:#4A5A73;line-height:1.8;margin-top:0.8rem">
+          <div>📐 <b>Film from the side,</b> so your whole body and your skates are in the frame.</div>
+          <div>⏱️ <b>Keep it short, 10 to 20 seconds,</b> with just one element: the entry, the jump or spin, and the exit. The AI looks at 12 snapshots spread through your video, so a short clip puts more of them on your element.</div>
+          <div>💡 <b>Good light and a steady camera.</b> Lean the phone on the boards or ask a friend to hold it still, and don't zoom.</div>
+          <div>👗 <b>Fitted clothes</b> help the AI see your body lines.</div>
+        </div>
+      </details>
       <!-- UPLOAD BOX -->
       <div id="upload-area"
         onclick="tryOpenFilePicker()"
@@ -2413,6 +2422,77 @@ async function renderComparison(data) {
   scoreCard.insertAdjacentElement('afterend', card);
   syncFeedbackHeight();
 }
+ // ---- "WAS THIS HELPFUL?" ----
+function helpfulAskHtml() {
+  const btn = 'background:white;color:#1E2D4A;border:1.5px solid #E8B8C2;border-radius:50px;padding:0.55rem 1.3rem;font-size:0.8rem;cursor:pointer;font-family:Jost,sans-serif';
+  return '<div style="text-align:center"><div class="fc-element" style="margin-bottom:0.8rem">Was this feedback helpful?</div>' +
+    '<div style="display:flex;gap:0.8rem;justify-content:center;flex-wrap:wrap">' +
+    '<button onclick="rateFeedback(true)" style="' + btn + '">👍 Yes</button>' +
+    '<button onclick="rateFeedback(false)" style="' + btn + '">👎 Not really</button></div></div>';
+}
+
+function helpfulThanksHtml(helpful) {
+  return '<div style="text-align:center"><div class="fc-element" style="margin-bottom:0.5rem">Thank you ♡</div>' +
+    '<div style="font-size:0.78rem;color:#7A8FA8;margin-bottom:0.8rem">' + (helpful ? 'So glad it helped!' : 'Sorry about that. What could be better?') + ' (optional)</div>' +
+    '<div style="display:flex;gap:0.6rem;flex-wrap:wrap;justify-content:center">' +
+    '<input id="helpful-comment" maxlength="500" placeholder="Tell us more..." style="flex:1 1 180px;min-width:0;padding:0.6rem 1rem;border:1.5px solid #F2D8DE;border-radius:50px;font-family:Jost,sans-serif;font-size:0.8rem;outline:none">' +
+    '<button onclick="sendFeedbackComment(' + (helpful ? 'true' : 'false') + ')" style="background:#1E2D4A;color:white;border:none;border-radius:50px;padding:0.6rem 1.3rem;font-size:0.75rem;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;font-family:Jost,sans-serif">Send</button></div></div>';
+}
+
+async function saveRating(extra) {
+  const user = window._glideologyUser, db = window._glideologyDb;
+  if (!user || !db) throw new Error('Please sign in first');
+  const { collection, addDoc } = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js');
+  const fb = window._lastFeedback || {};
+  await addDoc(collection(db, 'ratings'), Object.assign({
+    uid: user.uid,
+    element: getElementName(),
+    score: Number(fb.overallScore) || null,
+    createdAt: new Date().toISOString()
+  }, extra));
+}
+
+window.rateFeedback = async function(helpful) {
+  const box = document.getElementById('helpful-box');
+  try {
+    await saveRating({ kind: 'thumb', helpful: !!helpful });
+    if (box) box.innerHTML = helpfulThanksHtml(!!helpful);
+    syncFeedbackHeight();
+  } catch (e) {
+    console.error('rating error:', e);
+    if (window.showToast) showToast('Could not send: ' + e.message);
+  }
+};
+
+window.sendFeedbackComment = async function(helpful) {
+  const input = document.getElementById('helpful-comment');
+  const text = input ? input.value.trim() : '';
+  const box = document.getElementById('helpful-box');
+  if (!text) {
+    if (box) box.innerHTML = '<div class="fc-element" style="text-align:center">Thank you ♡</div>';
+    return;
+  }
+  try {
+    await saveRating({ kind: 'comment', helpful: !!helpful, text: text.slice(0, 500) });
+    if (box) box.innerHTML = '<div class="fc-element" style="text-align:center">Thank you, that really helps ♡</div>';
+  } catch (e) {
+    console.error('comment error:', e);
+    if (window.showToast) showToast('Could not send: ' + e.message);
+  }
+};
+
+function renderHelpfulBox() {
+  const panel = document.querySelector('.feedback-panel');
+  const safety = document.querySelector('.safety-card');
+  if (!panel || !safety) return;
+  panel.querySelectorAll('.helpful-card').forEach(c => c.remove());
+  const card = document.createElement('div');
+  card.className = 'feedback-card helpful-card';
+  card.id = 'helpful-box';
+  card.innerHTML = helpfulAskHtml();
+  safety.insertAdjacentElement('afterend', card);
+  syncFeedbackHeight();
+}
   function displayFeedback(data, filename) {
   window._detectedElement = data.detectedElement || null;
     window._lastFeedback = data;
@@ -2476,6 +2556,7 @@ async function renderComparison(data) {
   const goodEl = document.getElementById('good-count');
   if (fixEl) fixEl.textContent = fixCount;
   if (goodEl) goodEl.textContent = goodCount;
+      renderHelpfulBox();
     renderPracticePlan(data);
   renderComparison(data);
 }

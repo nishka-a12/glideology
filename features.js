@@ -118,8 +118,51 @@
       what: 'A spin where the free leg is pulled up behind your head and held with both hands. It needs a great deal of flexibility.',
       key: 'Hip, back and shoulder flexibility, plus a strong, centred spin.',
       tip: 'Only work towards it with flexibility training and your coach, never by forcing the stretch.',
-      mistake: 'Pulling hard before the body is ready, which can strain the back and hips.' }
-  ];
+      mistake: 'Pulling hard before the body is ready, which can strain the back and hips.' },
+
+    { name: 'Double jumps', cat: 'Jumps', level: 'Advanced', noTry: true,
+      what: 'Two full rotations in the air. A Double Axel has two and a half. Every jump from the Salchow to the Lutz has a double version.',
+      key: 'More height and a faster, tighter rotation. Pull your arms in as soon as you leave the ice.',
+      tip: 'Make the single jump clean and consistent first, and learn doubles with your coach, often on a harness.',
+      mistake: 'Starting to turn before you take off, or letting your arms loosen so the rotation slows down.',
+      goalPreset: { type: 'custom', title: 'Land my first double jump', emoji: '💎', color: 'rose', tag: 'Jumps', milestones: 'A clean single jump every session\nA tight, fast rotation in off-ice drills\nTry the double with my coach\nLand a double on my own' } },
+    { name: 'Triple jumps', cat: 'Jumps', level: 'Advanced', noTry: true,
+      what: 'Three full rotations in the air. A Triple Axel has three and a half. They need a lot of height, speed and strength.',
+      key: 'A strong takeoff and a very fast, tight air position, then a landing with the rotation finished.',
+      tip: 'Get your doubles very consistent first. A jump that lands short of its rotation is marked as under-rotated.',
+      mistake: 'Rushing the takeoff, so the jump lands before the rotation is complete.',
+      goalPreset: { type: 'custom', title: 'Land my first triple jump', emoji: '👑', color: 'gold', tag: 'Jumps', milestones: 'Consistent double jumps\nStrength and rotation drills most weeks\nTry the triple with my coach\nLand a clean triple' } },
+    { name: 'Quad jumps', cat: 'Jumps', level: 'Advanced', noTry: true,
+      what: 'Four full rotations in the air. A Quad Axel has four and a half. Only the very top skaters do them.',
+      key: 'Huge height, extremely fast rotation, and very strong legs and core.',
+      tip: 'These are only trained with a coach, after reliable triples and a lot of strength work.',
+      mistake: 'Trying them before triples are reliable, which risks hard falls and injuries.',
+      goalPreset: { type: 'custom', title: 'Work towards a quad with my coach', emoji: '✦', color: 'lilac', tag: 'Jumps', milestones: 'Reliable triple jumps\nStrength and core training most weeks\nPlan quad training with my coach' } },
+    { name: 'Jump combinations', cat: 'Jumps', level: 'Advanced', noTry: true,
+      what: 'Two or more jumps one after the other with no steps in between. The landing of the first jump leads straight into the takeoff of the next.',
+      key: 'The foot you land on is the foot you take off from, so the edge and the rhythm have to flow.',
+      tip: 'Toe loop and Loop are popular second jumps because they take off from a back outside edge, the edge you land the first jump on.',
+      mistake: 'Pausing or putting your free foot down between the jumps.',
+      goalPreset: { type: 'custom', title: 'Land my first jump combination', emoji: '🔥', color: 'navy', tag: 'Jumps', milestones: 'A clean first jump with a good landing edge\nThe second jump on its own\nPut them together slowly\nLand the combination at full speed' } },
+
+    { name: 'Flying spins', cat: 'Spins', level: 'Advanced', noTry: true,
+      what: 'A spin you enter by jumping. You leap into the spin position, such as a flying camel or flying sit, and land already spinning.',
+      key: 'Land on the spinning foot already in the spin position, with your weight centred.',
+      tip: 'Practise the jump entry on its own first, then add the spin once the landing is steady.',
+      mistake: 'Travelling across the ice after landing because the landing was off-centre.',
+      goalPreset: { type: 'custom', title: 'Learn a flying spin', emoji: '❄️', color: 'lilac', tag: 'Spins', milestones: 'A solid spin in the position\nPractise the jump entry on its own\nTry the entry with the spin\nLand it centred' } },
+    { name: 'Combination spin', cat: 'Spins', level: 'Intermediate', noTry: true,
+      what: 'A spin where you change position without stopping, for example from a sit spin to a camel to an upright spin, keeping your speed.',
+      key: 'The spin stays centred and fast while you move from one position to the next.',
+      tip: 'Master each position on its own first, then link them together slowly.',
+      mistake: 'Slowing down or travelling during the changes.',
+      goalPreset: { type: 'custom', title: 'Learn a combination spin', emoji: '🩰', color: 'sage', tag: 'Spins', milestones: 'A spin in each position\nChange position without stopping\nLink three positions\nKeep it centred and fast' } },
+    { name: 'Change-foot spin', cat: 'Spins', level: 'Advanced', noTry: true,
+      what: 'A spin on one foot, then a change to the other foot, often with a small hop, while you keep spinning.',
+      key: 'A quick, clean change of foot that keeps your speed and your centre.',
+      tip: 'Keep your arms and free leg tight just before the change, and land the new foot centred.',
+      mistake: 'Losing speed or stepping off-centre when you change feet.',
+      goalPreset: { type: 'custom', title: 'Learn a change-foot spin', emoji: '✦', color: 'gold', tag: 'Spins', milestones: 'A strong spin on each foot\nPractise the change with a small hop\nKeep your speed through the change\nDo it at full speed' } }  ];
 
   /* ---------------- CONTENT: off-ice training ---------------- */
   var DRILLS = [
@@ -206,7 +249,7 @@
     var jumps = ['Axel', 'Lutz', 'Flip', 'Loop', 'Salchow', 'Toe Loop'];
     var rots = ['Single', 'Double', 'Triple', 'Quad'];
     jumps.forEach(function (j) { out.push(j); rots.forEach(function (r) { out.push(r + ' ' + j); }); });
-    ['Waltz jump', 'Upright spin', 'Sit spin', 'Camel spin', 'Layback spin', 'Biellmann spin', 'Footwork', 'Spiral', 'Spread eagle', 'Ina Bauer'].forEach(function (x) { out.push(x); });
+    ['Waltz jump', 'Upright spin', 'Sit spin', 'Camel spin', 'Layback spin', 'Biellmann spin', 'Footwork', 'Spiral', 'Spread eagle', 'Ina Bauer', 'Jump combination', 'Flying camel spin', 'Flying sit spin', 'Combination spin', 'Change-foot spin'].forEach(function (x) { out.push(x); });
     return out;
   })();
 
@@ -463,7 +506,7 @@
       '<div class="gl-row"><b>The key idea</b>' + esc(e.key) + '</div>' +
       '<div class="gl-row"><b>Coach tip</b>' + esc(e.tip) + '</div>' +
       '<div class="gl-row"><b>Common mistake</b>' + esc(e.mistake) + '</div>' +
-      '<div class="gl-actions"><button class="gl-btn" onclick="GL.tryElement(' + i + ')">Get feedback ✦</button>' +
+      '<div class="gl-actions">' + (e.noTry ? '' : '<button class="gl-btn" onclick="GL.tryElement(' + i + ')">Get feedback ✦</button>') +
       '<button class="gl-btn ghost" onclick="GL.goalForElement(' + i + ')">Make it a goal</button></div></div>';
   }
   function drillCardHtml(d, i) {
@@ -970,7 +1013,7 @@
     },
     goalForElement: function (i) {
       var e = ELEMENTS[i];
-      openModal('Make it a goal ✦', { type: 'score', title: 'Get confident with ' + e.name, element: e.name, target: 70, emoji: e.cat === 'Spins' ? '❄️' : '⛸️', color: 'rose', tag: e.cat === 'Skills' ? 'Skills' : e.cat }, false);
+       openModal('Make it a goal ✦', e.goalPreset || { type: 'score', title: 'Get confident with ' + e.name, element: e.name, target: 70, emoji: e.cat === 'Spins' ? '❄️' : '⛸️', color: 'rose', tag: e.cat === 'Skills' ? 'Skills' : e.cat }, false);
     },
     goalForDrill: function (i) {
       var d = DRILLS[i];

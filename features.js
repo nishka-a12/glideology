@@ -11,6 +11,17 @@
   window.__glideologyFeaturesLoaded = true;
 
   var FS_URL = 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+   
+  // the browser tells us when the site can be installed; keep that event for later
+  var deferredInstall = null;
+  window.addEventListener('appinstalled', function () {
+    var b = document.getElementById('gl-install-banner'); if (b) b.classList.remove('show');
+  });
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    if (typeof window.__glInstallRefresh === 'function') window.__glInstallRefresh();
+  });
 
   /* ---------------- small helpers ---------------- */
   function $(id) { return document.getElementById(id); }
@@ -458,7 +469,22 @@
       '.gl-filters{display:flex;gap:.45rem;flex-wrap:wrap;margin:-.2rem 0 .8rem}',
       '.gl-filters .gl-chip{padding:.3rem .8rem;font-size:.7rem}',
       '.gl-color-in{width:34px;height:34px;padding:0;border:none;background:none;cursor:pointer;border-radius:50%}',
-      /* modal */
+           /* add-to-home-screen banner */
+      '.gl-banner{position:fixed;left:1rem;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;background:#fff;border:1px solid var(--blush-deep,#E8B8C2);border-radius:20px;box-shadow:0 10px 40px rgba(30,45,74,.22);padding:.8rem .9rem;display:none;align-items:center;gap:.8rem;z-index:900;box-sizing:border-box}',
+      '.gl-banner.show{display:flex;animation:glUp .45s ease}',
+      '@keyframes glUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}',
+      '.gl-banner-icon{width:46px;height:46px;border-radius:12px;flex:0 0 46px}',
+      '.gl-banner-text{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}',
+      '.gl-banner-text b{font-family:"DM Serif Display",serif;font-weight:400;font-size:.98rem;color:var(--navy,#1E2D4A)}',
+      '.gl-banner-text span{font-size:.76rem;color:#7A8FA8}',
+      '.gl-banner-x{background:none;border:none;font-size:1.05rem;color:#9AA7BA;cursor:pointer;padding:.3rem}',
+      '.gl-steps2{counter-reset:s;list-style:none;padding:0;margin:1rem 0 0;display:flex;flex-direction:column;gap:.8rem}',
+      '.gl-steps2 li{counter-increment:s;display:flex;gap:.8rem;align-items:flex-start;font-size:.88rem;color:var(--text-mid,#4A5A73);line-height:1.6}',
+      '.gl-steps2 li:before{content:counter(s);flex:0 0 28px;height:28px;border-radius:50%;background:var(--blush,#F9EEF0);color:var(--rose,#C87A8A);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-family:Jost,sans-serif}',
+      '.gl-perks{font-size:.8rem;color:#7A8FA8;margin-top:.6rem;line-height:1.6}',
+      '.gl-inline-ico{display:inline-block;vertical-align:-3px}',
+      '@media(min-width:900px){.gl-banner{left:auto;right:1.5rem;margin:0}}',
+       /* modal */
       '.gl-modal{display:none;position:fixed;inset:0;background:rgba(30,45,74,.55);z-index:1500;align-items:center;justify-content:center;padding:1rem}',
       '.gl-modal.open{display:flex}',
       '.gl-modal-box{background:#fff;border-radius:24px;max-width:560px;width:100%;max-height:92vh;overflow-y:auto;padding:1.8rem;position:relative;box-sizing:border-box}',
@@ -1021,7 +1047,29 @@
     },
 
     /* goals */
-    newGoal: function () { form.id = null; openModal('New goal ✦', {}, true); },
+       /* add to home screen */
+    showInstall: function () {
+      buildInstallUi(); refreshInstallUi();
+      var b = $('gl-install-banner'); if (b) b.classList.remove('show');
+      $('gl-install-modal').classList.add('open');
+    },
+    closeInstall: function () { var m = $('gl-install-modal'); if (m) m.classList.remove('open'); },
+    closeInstallBanner: function () { var b = $('gl-install-banner'); if (b) b.classList.remove('show'); rememberDismiss(); },
+    installNow: function (fromModal) {
+      if (deferredInstall) {
+        var ev = deferredInstall;
+        ev.prompt();
+        Promise.resolve(ev.userChoice).then(function (r) {
+          deferredInstall = null;
+          GL.closeInstall();
+          var b = $('gl-install-banner'); if (b) b.classList.remove('show');
+          if (r && r.outcome === 'accepted') toast('Glideology is installing ♡');
+          else rememberDismiss();
+          refreshInstallUi();
+        });
+      } else GL.showInstall();
+    },
+     newGoal: function () { form.id = null; openModal('New goal ✦', {}, true); },
     editGoal: function (id) {
       var g = G.goals.filter(function (x) { return x.id === id; })[0];
       if (!g) return;
@@ -1127,7 +1175,134 @@
     sortGoals: sortGoals, weekIndex: weekIndex, bestScore: bestScore, dayStr: dayStr, weekDays: weekDays, ELEMENTS: ELEMENTS, DRILLS: DRILLS
   };
 
-  /* ---------------- start up ---------------- */
+   /* ---------------- "ADD TO HOME SCREEN" PROMPT ---------------- */
+  var INSTALL_KEY = 'gl-install-dismissed';
+  var SHARE_SVG = '<svg class="gl-inline-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E2D4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
+
+  function isStandalone() {
+    try { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+    catch (e) { return false; }
+  }
+  function detectPlatform() {
+    var ua = navigator.userAgent || '';
+    var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var android = /Android/.test(ua);
+    var edge = /Edg|EdgA|EdgiOS/.test(ua);
+    return {
+      ios: ios, android: android, edge: edge,
+      firefox: /Firefox|FxiOS/.test(ua),
+      chrome: /Chrome|CriOS/.test(ua) && !edge,
+      safari: /Safari/.test(ua) && !/Chrome|CriOS|FxiOS|EdgiOS|Android/.test(ua),
+      mac: /Macintosh/.test(ua) && !ios
+    };
+  }
+  function recentlyDismissed() {
+    try { var t = Number(localStorage.getItem(INSTALL_KEY)); return !!t && (Date.now() - t) < 14 * 86400000; }
+    catch (e) { return false; }
+  }
+  function rememberDismiss() { try { localStorage.setItem(INSTALL_KEY, String(Date.now())); } catch (e) {} }
+
+  function installStepsHtml(pf) {
+    var steps;
+    if (pf.ios) {
+      steps = ['Tap the <b>Share</b> button ' + SHARE_SVG + ' ' + (pf.safari ? 'at the bottom of Safari (on an iPad it is at the top).' : 'in your browser (the square with an arrow).'),
+               'Scroll down and tap <b>Add to Home Screen</b>.',
+               'Tap <b>Add</b>. Glideology now sits on your home screen like an app ♡'];
+      if (!pf.safari) steps.unshift('If you do not see it, open <b>glideology.ai</b> in <b>Safari</b> first. That works best on iPhone.');
+    } else if (pf.android) {
+      steps = deferredInstall ? ['Tap the <b>Install</b> button below.', 'Confirm, and Glideology appears on your home screen ♡']
+        : ['Tap the <b>⋮ menu</b> at the top right of Chrome.', 'Tap <b>Install app</b> (or <b>Add to Home screen</b>).', 'Tap <b>Install</b>. Glideology appears on your home screen ♡'];
+    } else if (pf.safari && pf.mac) {
+      steps = ['In the menu bar choose <b>File</b>, then <b>Add to Dock…</b> (Safari 17 or newer).', 'Click <b>Add</b>. Glideology opens like its own app ♡'];
+    } else if (pf.firefox) {
+      steps = ['Firefox on a computer cannot install web apps.', 'Try <b>Chrome</b>, <b>Edge</b> or <b>Safari</b>, or open Glideology on your phone and add it to the home screen there ♡'];
+    } else if (pf.chrome || pf.edge) {
+      steps = deferredInstall ? ['Click the <b>Install</b> button below.', 'Confirm, and Glideology opens in its own window ♡']
+        : ['Click the <b>install icon</b> on the right side of the address bar, or open the browser menu and choose <b>Install Glideology</b>.', 'Confirm, and Glideology opens in its own window ♡'];
+    } else {
+      steps = ['Open your browser menu or the Share button.', 'Choose <b>Add to Home Screen</b> (or <b>Install app</b>).', 'Glideology then opens like an app ♡'];
+    }
+    return '<ol class="gl-steps2">' + steps.map(function (x) { return '<li><span>' + x + '</span></li>'; }).join('') + '</ol>';
+  }
+
+  function buildInstallUi() {
+    if ($('gl-install-banner')) return;
+    var b = document.createElement('div');
+    b.id = 'gl-install-banner';
+    b.className = 'gl-banner';
+    b.setAttribute('role', 'dialog');
+    b.setAttribute('aria-label', 'Add Glideology to your home screen');
+    b.innerHTML = '<img class="gl-banner-icon" src="icon-192.png" alt="" onerror="this.style.display=\'none\'">' +
+      '<div class="gl-banner-text"><b>Get Glideology on your home screen</b><span>Open it like an app, no browser bars ♡</span></div>' +
+      '<button class="gl-btn sm" id="gl-install-btn" onclick="GL.installNow()">How?</button>' +
+      '<button class="gl-banner-x" aria-label="Close" onclick="GL.closeInstallBanner()">✕</button>';
+    document.body.appendChild(b);
+
+    var m = document.createElement('div');
+    m.id = 'gl-install-modal';
+    m.className = 'gl-modal';
+    m.setAttribute('onclick', 'GL.closeInstall()');
+    m.innerHTML = '<div class="gl-modal-box" onclick="event.stopPropagation()">' +
+      '<button class="gl-x" onclick="GL.closeInstall()">✕</button>' +
+      '<div class="gl-modal-title">Add Glideology to your home screen ✦</div>' +
+      '<div class="gl-perks">Opens full screen like an app · quick to reach · no app store needed</div>' +
+      '<div id="gl-install-steps"></div>' +
+      '<div class="gl-actions" style="margin-top:1.2rem"><button class="gl-btn" id="gl-install-go" style="display:none" onclick="GL.installNow(true)">Install</button>' +
+      '<button class="gl-btn ghost" onclick="GL.closeInstall()">Got it</button></div></div>';
+    document.body.appendChild(m);
+  }
+
+  function refreshInstallUi() {
+    var btn = $('gl-install-btn');
+    if (btn) btn.textContent = deferredInstall ? 'Install' : 'How?';
+    var go = $('gl-install-go');
+    if (go) go.style.display = deferredInstall ? 'inline-block' : 'none';
+    var st = $('gl-install-steps');
+    if (st) st.innerHTML = installStepsHtml(detectPlatform());
+  }
+  window.__glInstallRefresh = function () { buildInstallUi(); refreshInstallUi(); };
+
+  function showInstallBanner() {
+    if (isStandalone() || recentlyDismissed()) return;
+    buildInstallUi(); refreshInstallUi();
+    var open = document.querySelector('.gl-modal.open');
+    if (open) return;
+    $('gl-install-banner').classList.add('show');
+  }
+
+  function initInstall() {
+    if (isStandalone()) return;                          // already installed: say nothing
+    buildInstallUi(); refreshInstallUi();
+    // a link in the phone menu
+    var mm = $('mobile-menu');
+    if (mm && !mm.querySelector('[data-gl-install]')) {
+      var links = Array.prototype.slice.call(mm.querySelectorAll('a'));
+      var mk = links.filter(function (x) { return x.textContent.trim().toLowerCase() === 'marketplace'; })[0];
+      if (mk) {
+        var c = mk.cloneNode(true);
+        c.setAttribute('onclick', 'GL.showInstall();closeMobileMenu()');
+        c.setAttribute('data-gl-install', '1');
+        c.textContent = '📲 Get the app';
+        mk.parentNode.appendChild(c);
+      }
+    }
+    // a small link in the footer
+    var f = document.querySelector('footer');
+    if (f && !f.querySelector('[data-gl-install]')) {
+      var d = document.createElement('div');
+      d.setAttribute('data-gl-install', '1');
+      d.style.cssText = 'flex-basis:100%;width:100%;text-align:center;padding-top:.8rem;font-size:.8rem';
+      d.innerHTML = '<a href="#" style="color:var(--rose,#C87A8A);text-decoration:none" onclick="GL.showInstall();return false">📲 Add Glideology to your home screen</a>';
+      f.appendChild(d);
+    }
+    // the friendly banner: only where it is useful (phones, tablets, or when the browser can install it)
+    var pf = detectPlatform();
+    var delay = typeof window.__glInstallDelay === 'number' ? window.__glInstallDelay : 7000;
+    setTimeout(function () {
+      if (pf.ios || pf.android || deferredInstall) showInstallBanner();
+    }, delay);
+  }
+   /* ---------------- start up ---------------- */
   function onPage(id) {
     if (id === 'learn') renderLearn();
     if (id === 'progress') renderGoals();
@@ -1139,7 +1314,8 @@
     buildLearnPage();
     ensureGoalsCard();
 
-    var orig = window.showPage;
+       initInstall();
+     var orig = window.showPage;
     if (typeof orig === 'function') {
       window.showPage = function (id) {
         var r = orig.apply(this, arguments);
